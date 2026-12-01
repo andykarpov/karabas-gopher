@@ -79,9 +79,12 @@ uint8_t ini_get(const ini_t *ini, const char *sect, const char *key, char *out, 
   return 1;
 }
 
-// replaces [at, at + del) with ins (n bytes)
-static uint8_t splice(ini_t *ini, uint16_t at, uint16_t del, const char *ins, uint16_t n)
+// replaces [at, end) with ins (n bytes). The length end - at is taken here: SDCC 4.2.0 compiled
+// "ve - vs" of the address-taken locals of ini_set wrongly (HL reused after "ld l, a": the high
+// byte came from a stray stack byte), and every save failed with FR_NOT_ENOUGH_CORE after ZiFi32.
+static uint8_t splice(ini_t *ini, uint16_t at, uint16_t end, const char *ins, uint16_t n)
 {
+  uint16_t del = end - at;
   if ((uint32_t)ini->len - del + n + 1 > ini->cap) return 0;
   memmove(ini->buf + at + n, ini->buf + at + del, ini->len - at - del + 1);
   memcpy(ini->buf + at, ins, n);
@@ -97,7 +100,7 @@ uint8_t ini_set(ini_t *ini, const char *sect, const char *key, const char *value
   uint16_t n;
 
   if (find(ini, sect, key, &vs, &ve, &ins))
-    return splice(ini, vs, ve - vs, value, (uint16_t)strlen(value));
+    return splice(ini, vs, ve, value, (uint16_t)strlen(value));
 
   if (strlen(sect) + strlen(key) + strlen(value) + 10 > sizeof(line)) return 0;
   line[0] = 0;
@@ -117,5 +120,5 @@ uint8_t ini_set(ini_t *ini, const char *sect, const char *key, const char *value
   strcat(line, value);
   strcat(line, eol);
   n = (uint16_t)strlen(line);
-  return splice(ini, ins, 0, line, n);
+  return splice(ini, ins, ins, line, n);
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2 (2026-12-01)
+
+- Settings: saving `/zifi/gopher.ini` failed with "Ошибка записи" (FatFs 17) after joining a ZiFi32
+  network, also the save of the join itself. SDCC 4.2.0 compiled the length of the replaced INI value
+  wrongly (its high byte came from a stray stack byte); the length is now computed another way.
+
 ## 1.1 (2026-11-25)
 
 - ZiFi32: the network of `gopher.ini` is joined at the start even if the module is already up (it
